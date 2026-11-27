@@ -62,7 +62,12 @@ POOLS_FILE: Path = Path("./data/last_statics_dmr.geojson")
 
 def init_pools(file_path: Path) -> gpd.GeoDataFrame:
     """Initialize a GeoDataFrame for pools."""
-    return gpd.read_file(file_path).rename(columns={"id_aire": "id_pool"})
+    return (
+        gpd.read_file(file_path)
+        .rename(columns={"id_aire": "id_pool"})
+        .drop_duplicates(subset=["latitude", "longitude"])
+        .reset_index(drop=True)
+    )
 
 
 def get_period_start_from_pit(  # noqa: PLR0911

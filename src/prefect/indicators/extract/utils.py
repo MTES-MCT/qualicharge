@@ -4,8 +4,10 @@ Common indicators functions and constants.
 """
 
 from datetime import date, timedelta
+from enum import StrEnum
 from string import Template
 
+import geopandas as gpd
 import numpy as np
 import pandas as pd
 from pandas import NamedAgg
@@ -46,6 +48,44 @@ PERIOD = IndicatorPeriod.DAY
 MAX_SESSION_DURATION_HOURS: float = 10
 START_FULL_USE: float = 0.99
 END_FULL_USE: float = 0.8
+RAYON_ECHANGEUR: float = 3000
+
+
+class NaturePool(StrEnum):
+    """Nature of pools."""
+
+    AIRE = "A"
+    ECHANGEUR = "E"
+
+
+def stations_echangeurs(
+    stations: gpd.GeoDataFrame, echangeurs: gpd.GeoDataFrame, rayon_echangeur: float
+) -> gpd.GeoDataFrame:
+    """Return the nearest echangeur for each station within a maximum distance."""
+    stations = stations.drop_duplicates(subset=["id_station_itinerance"])
+    ech_geo = gpd.GeoDataFrame(
+        echangeurs,
+        geometry=gpd.points_from_xy(echangeurs["longitude"], echangeurs["latitude"]),
+        crs="EPSG:4326",
+    )
+    stations_geo = gpd.GeoDataFrame(
+        stations,
+        geometry=gpd.points_from_xy(stations["longitude"], stations["latitude"]),
+        crs="EPSG:4326",
+    )
+
+    ech_station = gpd.sjoin_nearest(
+        stations_geo[["id_station_itinerance", "geometry"]].to_crs(epsg=2154),
+        ech_geo[["id_pool", "geometry"]].to_crs(epsg=2154),
+        how="inner",
+        max_distance=rayon_echangeur,
+        distance_col="distance",
+    )
+    return (
+        ech_station[["id_station_itinerance", "geometry", "id_pool", "distance"]]
+        .reset_index(drop=True)
+        .to_crs(epsg=4326)
+    )
 
 
 def full_use_poc(
@@ -80,6 +120,32 @@ def hysteresis(
     return pd.Series(
         np.where(cnt, high[ind_low_or_high[cnt - 1]], False), index=x.index
     )
+
+
+def full_use_group(pu_nb: pd.Series, nb_pdc: pd.Series) -> pd.Series:
+    """Calculate the full use at the station or pool level."""
+    not_full_use = 0
+    maybe_full_use = 0.5
+    full_use = 1
+
+    full_use_rate = pu_nb / nb_pdc
+    tmp_full_use = pd.Series(
+        pd.cut(
+            full_use_rate,
+            [-np.inf, END_FULL_USE, START_FULL_USE, np.inf],
+            labels=[not_full_use, maybe_full_use, full_use],
+        ),
+        index=full_use_rate.index,
+    )
+    pu_grp = tmp_full_use.where(
+        tmp_full_use != maybe_full_use,
+        np.where(
+            hysteresis(tmp_full_use, maybe_full_use, full_use),
+            full_use,
+            not_full_use,
+        ),
+    ).astype("bool")
+    return pu_grp
 
 
 def maxi_duration(
@@ -440,8 +506,9 @@ def to_sampled_state_grp(  # noqa: PLR0913
 
     "surcharge" occurs when the number of charge points falls below 'overload_ratio'
     value, and "sature" occurs below 'saturation_ratio' value.
-    Each state is represented by a boolean value as well as an aggregated numeric value
-    ('hs': 1, 'inactif': 2, 'actif': 3, 'surcharge': 4, 'sature': 5).
+    "occupe", "hors_service", "libre", "pleine_utilisation", "pseudo_libre",
+    "pseudo_occupe" and "nb_pdc" : number of pdc.
+    "hs", "inactif", "pu", "sature", "surcharge", "actif" : boolean state of the group.
     """
     returned_fields = [
         group_name,
@@ -495,7 +562,7 @@ def to_sampled_state_grp(  # noqa: PLR0913
     )
     grouped = pd.merge(grouped, nb_pdc, how="left", on=group_name)
 
-    # a poc without statuses and without sessions is considered as hors_service
+    # to add : a poc without statuses and without sessions is considered as hors_service
     grouped["hors_service"] = grouped["nb_pdc"] - grouped["libre"] - grouped["occupe"]
 
     grouped["hs"] = ((grouped["libre"] + grouped["occupe"]) == 0) & (
@@ -528,29 +595,7 @@ def to_sampled_state_grp(  # noqa: PLR0913
     )
 
     if add_full_use:
-        not_full_use = 0
-        maybe_full_use = 0.5
-        full_use = 1
-
-        full_use_rate = (
-            grouped["pleine_utilisation"] + grouped["hors_service"]
-        ) / grouped["nb_pdc"]
-        tmp_full_use = pd.Series(
-            pd.cut(
-                full_use_rate,
-                [-np.inf, END_FULL_USE, START_FULL_USE, np.inf],
-                labels=[not_full_use, maybe_full_use, full_use],
-            ),
-            index=full_use_rate.index,
-        )
-        grouped["pu"] = tmp_full_use.where(
-            tmp_full_use != maybe_full_use,
-            np.where(
-                hysteresis(tmp_full_use, maybe_full_use, full_use),
-                full_use,
-                not_full_use,
-            ),
-        ).astype("bool")
+        grouped["pu"] = full_use_group(grouped["pleine_utilisation"], grouped["nb_pdc"])
     else:
         grouped["pu"] = False
 
