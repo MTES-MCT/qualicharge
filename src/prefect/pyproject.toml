@@ -36,6 +36,7 @@ dev = [
   "pytest-responses>=0.5.1",
   "ruff==0.17.3",
   "setuptools==84.2.1",
+  "types-geopandas==1.2.0.20261122",
   "types-python-dateutil",
   "types-requests>=2.32.4.20250913",
 ]
