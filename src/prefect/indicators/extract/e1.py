@@ -7,8 +7,8 @@ data : id_pool
 
 from datetime import date, datetime
 
-import geopandas as gpd  # type: ignore
-import pandas as pd  # type: ignore
+import geopandas as gpd
+import pandas as pd
 from prefect import flow, runtime, task
 
 from indicators.extract.utils import get_poc_station_for_day
