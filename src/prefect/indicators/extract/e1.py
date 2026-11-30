@@ -11,7 +11,12 @@ import geopandas as gpd
 import pandas as pd
 from prefect import flow, runtime, task
 
-from indicators.extract.utils import get_poc_station_for_day
+from indicators.extract.utils import (
+    RAYON_ECHANGEUR,
+    NaturePool,
+    get_poc_station_for_day,
+    stations_echangeurs,
+)
 from indicators.models import IndicatorPeriod, Level
 from indicators.types import Environment
 from indicators.utils import (
@@ -37,13 +42,23 @@ def get_station_pool_for_day(from_date: date, environment: Environment) -> pd.Da
         stations_df,
         geometry=gpd.points_from_xy(stations_df["longitude"], stations_df["latitude"]),
         crs="EPSG:4326",
-    )[["id_station_itinerance", "geometry"]]
-    pools_with_stations = gpd.sjoin(pools, stations, how="left", predicate="contains")
-    return (
-        pd.DataFrame(pools_with_stations[["id_pool", "id_station_itinerance"]])
-        .dropna()
-        .reset_index(drop=True)
     )
+    aires = pools[pools["id_pool"].str[:1] == NaturePool.AIRE.value]
+    aires_with_stations = gpd.sjoin(aires, stations, how="left", predicate="contains")
+
+    echangeurs = pools[pools["id_pool"].str[:1] == NaturePool.ECHANGEUR.value]
+    echangeurs_with_stations = stations_echangeurs(
+        stations, echangeurs, RAYON_ECHANGEUR
+    )
+    pools_with_stations = pd.concat(
+        [
+            aires_with_stations[["id_pool", "id_station_itinerance"]],
+            echangeurs_with_stations[["id_pool", "id_station_itinerance"]],
+        ],
+        ignore_index=True,
+    ).drop_duplicates(subset=["id_station_itinerance"])
+
+    return pd.DataFrame(pools_with_stations).dropna().reset_index(drop=True)
 
 
 @flow(

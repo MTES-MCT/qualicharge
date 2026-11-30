@@ -69,6 +69,8 @@ and this project adheres to
 - Add fields in e3 indicator :
   - "pleine occupation" fields (`pu_cum`, `pu_max`, `pu_len`)
   - sessions activity fields (`sature_max`, `sessions_nb`, `energy_cum`)
+- Add "additional pools" in e1 indicator
+- update the motorway network
 
 #### Dependencies
 

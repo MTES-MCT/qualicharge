@@ -2,6 +2,7 @@
 
 from datetime import datetime, timedelta
 
+import geopandas as gpd
 import pandas as pd
 from pandas import NamedAgg
 
@@ -715,4 +716,108 @@ def test_adding_energy_and_number_of_sessions() -> None:
             0
         ]
         == EXPECTED_ENERGY
+    )
+
+
+def test_station_interchange_link() -> None:
+    """Test creating station-interchange link."""
+    data_stat = gpd.GeoDataFrame(
+        pd.DataFrame(
+            [
+                ["FRHPCPNF059704TOTEMSA", 2.522993, 49.000044],
+                ["FRGYMP735571", 2.553983, 49.089106],
+                ["FRFASP11568718", 2.551434, 49.073179],
+                ["FRTSLP436970", 2.515686, 48.991119],
+                ["FRELCP12953864", 2.515492, 48.98999],
+                ["FRIOYP13530862", 2.548005, 49.089443],
+                ["FRPD1PKFCWTZ", 2.556275, 49.088774],
+                ["FRFASP11568719", 2.552983, 49.071747],
+                ["FRECHPCRXMB", 2.555722, 49.090025],
+                ["FRVIAP152005", 2.528647, 49.093699],
+                ["FRELCP13050707", 2.531782, 49.096637],
+                ["FRHPCPNF059705TOTEM", 2.537335, 49.00931],
+                ["FRGYMP735569", 2.560844717, 49.008585705],
+                ["FRELCP12953963", 2.517808, 48.998928],
+                ["FRMILP11437562", 2.549234, 49.088313],
+                ["FRVIAP122064", 2.514075, 48.99783],
+            ],
+            columns=["id_station_itinerance", "longitude", "latitude"],
+        )
+    )
+    data_ech = gpd.GeoDataFrame(
+        pd.DataFrame(
+            [
+                ["E000001", 2.5305161526, 49.0136341017],
+                ["E000003", 2.5511088602, 49.0864274846],
+            ],
+            columns=["id_pool", "longitude", "latitude"],
+        )
+    )
+    expected3000 = gpd.GeoDataFrame(
+        pd.DataFrame(
+            [
+                ["FRHPCPNF059704TOTEMSA", "E000001"],
+                ["FRTSLP436970", "E000001"],
+                ["FRELCP12953864", "E000001"],
+                ["FRHPCPNF059705TOTEM", "E000001"],
+                ["FRGYMP735569", "E000001"],
+                ["FRELCP12953963", "E000001"],
+                ["FRVIAP122064", "E000001"],
+                ["FRGYMP735571", "E000003"],
+                ["FRFASP11568718", "E000003"],
+                ["FRIOYP13530862", "E000003"],
+                ["FRPD1PKFCWTZ", "E000003"],
+                ["FRFASP11568719", "E000003"],
+                ["FRECHPCRXMB", "E000003"],
+                ["FRVIAP152005", "E000003"],
+                ["FRELCP13050707", "E000003"],
+                ["FRMILP11437562", "E000003"],
+            ],
+            columns=["id_station_itinerance", "id_pool"],
+        )
+    )
+    expected500 = gpd.GeoDataFrame(
+        pd.DataFrame(
+            [
+                ["FRGYMP735571", "E000003"],
+                ["FRIOYP13530862", "E000003"],
+                ["FRPD1PKFCWTZ", "E000003"],
+                ["FRMILP11437562", "E000003"],
+            ],
+            columns=["id_station_itinerance", "id_pool"],
+        )
+    )
+
+    rayon = 100000000
+    assert (
+        utils.stations_echangeurs(data_stat, data_ech, rayon)[
+            ["id_station_itinerance", "id_pool"]
+        ]
+        .sort_values(by="id_station_itinerance")
+        .reset_index(drop=True)
+        .equals(
+            expected3000.sort_values(by="id_station_itinerance").reset_index(drop=True)
+        )
+    )
+    rayon = 3000
+    assert (
+        utils.stations_echangeurs(data_stat, data_ech, rayon)[
+            ["id_station_itinerance", "id_pool"]
+        ]
+        .sort_values(by="id_station_itinerance")
+        .reset_index(drop=True)
+        .equals(
+            expected3000.sort_values(by="id_station_itinerance").reset_index(drop=True)
+        )
+    )
+    rayon = 500
+    assert (
+        utils.stations_echangeurs(data_stat, data_ech, rayon)[
+            ["id_station_itinerance", "id_pool"]
+        ]
+        .sort_values(by="id_station_itinerance")
+        .reset_index(drop=True)
+        .equals(
+            expected500.sort_values(by="id_station_itinerance").reset_index(drop=True)
+        )
     )
