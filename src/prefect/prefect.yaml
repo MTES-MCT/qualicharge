@@ -575,3 +575,12 @@ deployments:
     work_pool:
       name: indicators
       work_queue_name: default
+
+# -- Orchestration deployments --
+
+  - name: launcher
+    entrypoint: orchestration/launcher.py:launch
+    concurrency_limit: 10
+    work_pool:
+      name: indicators
+      work_queue_name: default
