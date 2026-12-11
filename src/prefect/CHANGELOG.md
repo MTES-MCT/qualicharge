@@ -10,6 +10,10 @@ and this project adheres to
 
 ### Added
 
+#### Orchestration
+
+- Implement a flow launcher (launch)
+
 #### Indicators
 
 - Implement infrastructure indicators (t1, i1, i4, i7)
