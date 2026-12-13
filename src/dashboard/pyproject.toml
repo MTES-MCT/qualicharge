@@ -6,7 +6,7 @@ name = "qualicharge-dashboard"
 version = "0.4.0"
 requires-python = "~=3.12.0"
 dependencies = [
-  "Django==6.1.2",
+  "Django==6.1.4",
   "django-anymail==15.2",
   "django-dsfr==3.6.1",
   "django-environ==0.14.0",
