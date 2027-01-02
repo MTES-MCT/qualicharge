@@ -14,7 +14,7 @@ dependencies = [
   "pandas==3.1.0",
   "prefect==3.9.0",
   "psycopg[pool,binary]==3.3.6",
-  "pyarrow==26.0.0",
+  "pyarrow==26.0.1",
   "pydantic==2.14.2",
   "s3fs==2026.9.0",
   "tabulate==0.10.0",
