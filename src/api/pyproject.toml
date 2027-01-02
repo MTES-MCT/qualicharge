@@ -15,7 +15,7 @@ dependencies = [
     "passlib[bcrypt]==1.7.4",
     "postgresql-audit==0.18.0",
     "psycopg[pool, binary]==3.3.6",
-    "pyarrow==26.0.0",
+    "pyarrow==26.0.1",
     "pydantic==2.14.2",
     "pydantic-extra-types[all]==2.11.1",
     "pydantic-settings==2.16.2",
